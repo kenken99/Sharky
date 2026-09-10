@@ -334,13 +334,24 @@ function toggleMusic() {
   musicEnabled = !musicEnabled;
   if (!musicEnabled) {
     if (musicGain) musicGain.gain.value = 0;
-  } else {
-    if (musicGain) musicGain.gain.value = 0.3;
-    if (!musicPlaying) {
-      const type = currentMusic || (sharkActive ? 'shark' : 'happy');
-      currentMusic = null;
-      startMusic(type);
-    }
+    return;
+  }
+  if (musicGain) musicGain.gain.value = 0.3;
+
+  // Re-enabling picks the track that matches where we are now. Turning the
+  // music back on at the title screen restarts the playlist at the first
+  // shanty rather than resuming wherever the last run left off — and the
+  // shark theme belongs to a shark on screen, so it never follows a finished
+  // game onto the title/attract screens.
+  if (gameState === STATE.TITLE) {
+    currentShantyIndex = 0;
+    stopMusic();
+    startMusic('happy');
+    return;
+  }
+  if (!musicPlaying) {
+    currentMusic = null;
+    startMusic(shark.active ? 'shark' : 'happy');
   }
 }
 

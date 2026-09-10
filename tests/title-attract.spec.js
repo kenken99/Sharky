@@ -61,6 +61,34 @@ test.describe('title screen + attract mode', () => {
     expect(s.gameState).toBe(s.STATE.TITLE);
   });
 
+  test('turning music back on at the title restarts at the first shanty', async ({ game }) => {
+    // A finished run left the playlist part-way through.
+    await game.eval(() => { currentShantyIndex = 2; });
+
+    await game.press('m'); // off
+    await game.press('m'); // on
+
+    const s = await game.state();
+    expect(s.currentMusic).toBe('happy');
+    expect(s.musicPlaying).toBe(true);
+    expect(await game.eval(() => currentShantyIndex)).toBe(0);
+  });
+
+  test('the shark theme never follows a finished run onto the title screen', async ({ game }) => {
+    // Game over during a shark patrol: both shark flags are still set.
+    await game.eval(() => {
+      sharkActive = true;
+      shark.active = true;
+      currentMusic = 'shark';
+      musicPlaying = true;
+    });
+
+    await game.press('m'); // off
+    await game.press('m'); // on
+
+    expect((await game.state()).currentMusic).toBe('happy');
+  });
+
   test('starting the game plays the happy track', async ({ game }) => {
     await game.press('x');
     const s = await game.state();
