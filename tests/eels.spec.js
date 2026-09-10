@@ -49,6 +49,16 @@ test.describe('electric eels', () => {
     expect(s.particleCount).toBeGreaterThan(0); // spark burst
   });
 
+  test('a shock freezes the player even while the starfish shield is up', async ({ game }) => {
+    await game.patch({ starfishImmunityTimer: 36 * 20 });
+    await placeEel(game, 320, 240);
+    await game.eval(() => triggerEelShock(eels[0]));
+
+    const s = await game.state();
+    expect(s.playerFrozenTimer).toBe(EEL_FREEZE_DURATION);
+    expect(s.starfishImmunityTimer).toBe(36 * 20); // shield is not consumed by the shock
+  });
+
   test('a shock outside the radius leaves the player alone', async ({ game }) => {
     await placeEel(game, 320 + EEL_SHOCK_RADIUS + 10, 240);
     await game.eval(() => triggerEelShock(eels[0]));

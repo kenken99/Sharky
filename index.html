@@ -1986,7 +1986,8 @@ function triggerEelShock(eel) {
     }
   });
 
-  // Freeze player if in range
+  // Freeze player if in range. The starfish shield deliberately does NOT protect
+  // against this — it stops the player being eaten, not being electrocuted.
   const pdx = player.x - eel.x;
   const pdy = player.y - eel.y;
   if (Math.sqrt(pdx * pdx + pdy * pdy) < EEL_SHOCK_RADIUS) {
