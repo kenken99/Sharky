@@ -62,7 +62,7 @@ test.describe('biting the shark from behind', () => {
   });
 
   test('bite damage scales with player size', async ({ game }) => {
-    const damageBySize = [1, 2, 3, 4, 6, 8];
+    const damageBySize = [1, 2, 3, 4, 6, 8, 11];
 
     for (let size = 0; size < damageBySize.length; size++) {
       await game.patch({ player: { sizeLevel: size } });

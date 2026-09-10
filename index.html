@@ -414,6 +414,7 @@ const PLAYER_SIZES = [
   { w: 32, h: 20 },
   { w: 40, h: 24 },
   { w: 48, h: 28 },
+  { w: 56, h: 32 },
 ];
 
 // Five tones plus an outline per size level: highlight, light, mid, dark, outline,
@@ -424,7 +425,8 @@ const PLAYER_PALETTES = [
   { hi: '#FFDCB6', lt: '#FF9A4A', md: '#EF6122', dk: '#B03810', out: '#521808', belly: '#FFE5CB', bshad: '#E8BC95' }, // orange
   { hi: '#FFCBB6', lt: '#FF7454', md: '#E63D1E', dk: '#A72310', out: '#4D0F08', belly: '#FFDACA', bshad: '#E7AF98' }, // vermilion
   { hi: '#FFBBB8', lt: '#F2544F', md: '#C42220', dk: '#8B1014', out: '#420409', belly: '#FFD0CC', bshad: '#E4A29E' }, // crimson
-  { hi: '#FFC0E4', lt: '#FF5CA8', md: '#D92176', dk: '#98114F', out: '#450627', belly: '#FFD6EC', bshad: '#E9A3C4' }, // hot pink champion
+  { hi: '#FFC0E4', lt: '#FF5CA8', md: '#D92176', dk: '#98114F', out: '#450627', belly: '#FFD6EC', bshad: '#E9A3C4' }, // hot pink
+  { hi: '#E8CCFF', lt: '#B07CF0', md: '#7B3FD1', dk: '#4E1F91', out: '#210A47', belly: '#F0E2FF', bshad: '#C7AEE0' }, // amethyst champion
 ];
 const FISH_IRIS = '#D8981F';
 
@@ -437,10 +439,11 @@ function playerProfile(t) {
 }
 
 function createPlayerFish(sizeLevel, frame, facingLeft) {
-  const s = PLAYER_SIZES[sizeLevel] || PLAYER_SIZES[0];
+  const lvl = Math.max(0, Math.min(sizeLevel, PLAYER_SIZES.length - 1));
+  const s = PLAYER_SIZES[lvl];
   const ps = 2;
   const af = frame % PLAYER_ANIM_FRAMES; // bounded animation frame => bounded cache
-  const key = `player_${sizeLevel}_${af}_${facingLeft}`;
+  const key = `player_${lvl}_${af}_${facingLeft}`;
   const cached = spriteCache.get(key);
   if (cached) return cached;
 
@@ -451,7 +454,7 @@ function createPlayerFish(sizeLevel, frame, facingLeft) {
   cx.imageSmoothingEnabled = false;
 
   const W = s.w, H = s.h, hh = Math.floor(H / 2);
-  const P = PLAYER_PALETTES[sizeLevel] || PLAYER_PALETTES[0];
+  const P = PLAYER_PALETTES[lvl];
   const big = W >= 26;
   const bodyEnd = Math.floor(W * 0.76); // the rest of the width is caudal fin
 
@@ -1668,6 +1671,10 @@ const DART_ENEMY_CHANCE = 0.0001; // chance per frame an enemy darts
 
 // Size thresholds
 const SIZE_THRESHOLDS = [0, 8, 20, 40, 70, 120, 180];
+// The single source of truth for how big the player can get. Every size table
+// (SIZE_DIMENSIONS, PLAYER_SIZES, PLAYER_PALETTES, BITE_DAMAGE) must have
+// MAX_SIZE_LEVEL + 1 entries or the top size silently degrades.
+const MAX_SIZE_LEVEL = SIZE_THRESHOLDS.length - 1;
 const SIZE_DIMENSIONS = [
   { w: 32, h: 20 },
   { w: 40, h: 26 },
@@ -2615,8 +2622,8 @@ function bounceFish(e) {
 
 function hitShark() {
   // Damage scales with player size: bigger fish = more damage per bite
-  // Size 0 = 1 dmg, Size 1 = 2, Size 2 = 3, Size 3 = 4, Size 4 = 6, Size 5 = 8
-  const biteDamage = [1, 2, 3, 4, 6, 8][player.sizeLevel] || 1;
+  const BITE_DAMAGE = [1, 2, 3, 4, 6, 8, 11];
+  const biteDamage = BITE_DAMAGE[Math.min(player.sizeLevel, BITE_DAMAGE.length - 1)];
   shark.hp -= biteDamage;
   shark.hitCooldown = 60;
   spawnEatParticles(shark.x, shark.y, '#FF4444');
@@ -2624,7 +2631,7 @@ function hitShark() {
 
   // Track bites this patrol for power-up trigger
   sharkBitesThisPatrol++;
-  if (sharkBitesThisPatrol === 3 && !powerUp.active && player.sizeLevel < 5) {
+  if (sharkBitesThisPatrol === 3 && !powerUp.active && player.sizeLevel < MAX_SIZE_LEVEL) {
     spawnPowerUp();
   }
 
@@ -2705,7 +2712,7 @@ function collectPowerUp() {
   flashTimer = 20;
 
   // Grow player by 1 size level
-  if (player.sizeLevel < 5) {
+  if (player.sizeLevel < MAX_SIZE_LEVEL) {
     player.sizeLevel++;
     player.width = SIZE_DIMENSIONS[player.sizeLevel].w;
     player.height = SIZE_DIMENSIONS[player.sizeLevel].h;
@@ -3100,7 +3107,7 @@ function drawHUD() {
   ctx.fillRect(meterX, meterY, meterW, meterH);
   const nextThresh = SIZE_THRESHOLDS[player.sizeLevel + 1] || SIZE_THRESHOLDS[player.sizeLevel];
   const currThresh = SIZE_THRESHOLDS[player.sizeLevel];
-  const progress = player.sizeLevel >= 5 ? 1 :
+  const progress = player.sizeLevel >= MAX_SIZE_LEVEL ? 1 :
     (player.eatCount - currThresh) / (nextThresh - currThresh);
   if (!sizeMeterGrad) {
     sizeMeterGrad = ctx.createLinearGradient(meterX, 0, meterX + meterW, 0);
@@ -3115,7 +3122,7 @@ function drawHUD() {
 
   ctx.fillStyle = '#AADDFF';
   ctx.font = '10px monospace';
-  ctx.fillText(`SIZE ${player.sizeLevel + 1}/6`, GW / 2, meterY + meterH + 12);
+  ctx.fillText(`SIZE ${player.sizeLevel + 1}/${MAX_SIZE_LEVEL + 1}`, GW / 2, meterY + meterH + 12);
 
   // Lives
   ctx.textAlign = 'right';

@@ -107,19 +107,29 @@ test.describe('sprite dimensions', () => {
     expect(dims.h).toBe(dims.defH * 2);
   });
 
-  test('every player size level renders', async ({ game }) => {
+  // A size level missing from PLAYER_SIZES used to fall back to PLAYER_SIZES[0],
+  // so the biggest fish drew the 32x20 sprite stretched over its 112x64 box.
+  // Asserting the sprite matches its blit box 1:1 is what catches that.
+  test('every player size level renders at its blit size', async ({ game }) => {
     const sizes = await game.eval(() =>
-      SIZE_DIMENSIONS.map((_, level) => {
+      SIZE_DIMENSIONS.map((dim, level) => {
         const c = createPlayerFish(level, 0, false);
-        return { w: c.width, h: c.height };
+        return { level, w: c.width, h: c.height, boxW: dim.w, boxH: dim.h };
       })
     );
 
     expect(sizes).toHaveLength(7);
     for (const s of sizes) {
-      expect(s.w).toBeGreaterThan(0);
-      expect(s.h).toBeGreaterThan(0);
+      expect(s.w, `size level ${s.level} sprite width`).toBe(s.boxW);
+      expect(s.h, `size level ${s.level} sprite height`).toBe(s.boxH);
     }
+  });
+
+  test('each size level gets its own palette', async ({ game }) => {
+    const hues = await game.eval(() => PLAYER_PALETTES.map((p) => p.md));
+
+    expect(hues).toHaveLength(7);
+    expect(new Set(hues).size).toBe(7); // no level silently reusing another's ramp
   });
 
   test('every enemy type renders', async ({ game }) => {

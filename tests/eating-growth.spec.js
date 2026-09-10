@@ -180,8 +180,38 @@ test.describe('the super fishfood jar', () => {
     expect(s.popups).toContain('SUPER GROW!');
   });
 
-  test('is capped at size level 5', async ({ game }) => {
-    await game.patch({ player: { sizeLevel: 5, width: 96, height: 56, eatCount: 120 } });
+  test('carries the player up to the top size level', async ({ game }) => {
+    const top = await game.eval(() => MAX_SIZE_LEVEL);
+    await game.patch({
+      player: {
+        sizeLevel: top - 1,
+        width: 96,
+        height: 56,
+        eatCount: 120,
+      },
+    });
+    await game.eval(() => {
+      spawnPowerUp();
+      powerUp.x = player.x;
+      powerUp.y = player.y;
+    });
+
+    await game.tick(1);
+
+    const s = await game.state();
+    expect(s.player.sizeLevel).toBe(top);
+  });
+
+  test('is capped at the top size level', async ({ game }) => {
+    const top = await game.eval(() => MAX_SIZE_LEVEL);
+    await game.patch({
+      player: {
+        sizeLevel: top,
+        width: 112,
+        height: 64,
+        eatCount: 180,
+      },
+    });
     await game.eval(() => {
       spawnPowerUp();
       powerUp.x = player.x;
@@ -192,6 +222,6 @@ test.describe('the super fishfood jar', () => {
 
     const s = await game.state();
     expect(s.powerUpActive).toBe(false);
-    expect(s.player.sizeLevel).toBe(5);
+    expect(s.player.sizeLevel).toBe(top);
   });
 });
